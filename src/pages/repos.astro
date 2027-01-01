@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import snapshot from '../data/repos.json';
+import { getWorks, mono, tintStyle, zhDate, type Work } from '../lib/works';
+type Info = { language: string | null; created: string; pushed: string };
+const info = new Map(Object.entries(snapshot as Record<string, Info>).map(([k, v]) => [k.toLowerCase(), v]));
+const rows = (await getWorks())
+  .flatMap((w: Work) => w.repos.map((url) => { const name = url.replace(/\/+$/, '').split('/').pop()!; return { w, url, name, i: info.get(name.toLowerCase()) }; }))
+  .sort((a, b) => (b.i?.pushed ?? '').localeCompare(a.i?.pushed ?? ''));
+const langs = [...rows.reduce((m, r) => (r.i?.language ? m.set(r.i.language, (m.get(r.i.language) ?? 0) + 1) : m), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+---
+<Base title="开源仓库" description={`${rows.length} 个公开仓库，按最近更新排序。`}>
+  <div class="wrap pagehead">
+    <h1>开源仓库</h1>
+    <p>{rows.length} 个公开仓库，按最近更新排序。想改、想学、想自己部署，都可以从这里开始。</p>
+  </div>
+  <div class="wrap">
+    <div class="bar" role="img" aria-label={`使用的语言：${langs.map(([l, n]) => `${l} ${n} 个`).join('，')}`}>
+      {langs.map(([l, n], i) => <span style={`flex:${n};--i:${i}`}>{l} {n}</span>)}
+    </div>
+    <ul class="list">
+      {rows.map(({ w, url, name, i }) => (
+        <li class="tint" style={tintStyle(w)}>
+          <a class="th" href={w.href} tabindex="-1" aria-hidden="true">{w.small ? <img src={w.small} alt="" loading="lazy" width="480" height="300" /> : <span class="blank"><span data-display>{mono(w.title)}</span></span>}</a>
+          <div><h2><a href={url} target="_blank" rel="noopener">{name}</a></h2><p>{w.subtitle}</p><p><a class="more" href={w.href}>{w.title}的介绍</a></p></div>
+          <p class="dim facts">{i?.language && <span>{i.language}</span>}{i && <span>{zhDate(i.pushed)}更新</span>}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="all"><a class="btn line" href={site.github} target="_blank" rel="noopener">去 GitHub 主页</a></p>
+  </div>
+</Base>
+<style>
+  .bar { display: flex; gap: 3px; margin-bottom: 28px; overflow: hidden; border-radius: 10px; }
+  .bar span { background: color-mix(in oklab, var(--ink) calc(86% - var(--i) * 15%), var(--bg)); color: var(--bg); padding: 10px 12px; white-space: nowrap; overflow: hidden; min-width: 0; font-size: 15px; }
+  .bar span:nth-child(n + 4) { color: var(--ink); }
+  .list li { display: grid; grid-template-columns: 180px minmax(0, 1fr) 220px; gap: clamp(16px, 2.500vw, 40px); align-items: center; padding-block: 20px; border-top: 1px solid var(--line); }
+  .th { aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: var(--field); text-decoration: none; }
+  .th img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  h2 { font: 600 20px/1.4 var(--body); overflow-wrap: anywhere; }
+  h2 a { text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  .more { font-size: 15px; color: var(--dim); }
+  .facts { display: grid; gap: 2px; font-size: 15px; justify-items: end; text-align: right; }
+  .all { margin-top: 32px; }
+  @media (max-width: 860px) { .list li { grid-template-columns: 112px minmax(0, 1fr); } .facts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 16px; justify-items: start; text-align: left; } }
+  @media (max-width: 700px) { .bar { flex-direction: column; border-radius: 10px; } .bar span { flex: none !important; } }
+</style>

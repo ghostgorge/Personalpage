@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import { getWorks, mono, tintStyle } from '../lib/works';
+const works = (await getWorks()).filter((w) => w.downloads.length);
+const groups = [
+  { id: 'windows', name: 'Windows', test: /windows/i },
+  { id: 'android', name: '安卓', test: /安卓|android/i },
+  { id: 'other', name: '其他', test: /^(?!.*(windows|安卓|android)).*$/i },
+]
+  .map((g) => ({ ...g, items: works.flatMap((w) => w.downloads.filter((d) => g.test.test(d.system)).map((d) => ({ w, d }))) }))
+  .filter((g) => g.items.length);
+---
+<Base title="应用下载" description="可以装到 Windows 电脑和安卓手机上的作品，安装包都放在 GitHub。">
+  <div class="wrap pagehead">
+    <h1>应用下载</h1>
+    <p>安装包都放在 GitHub。打开慢的话，换个网络再试。程序大多没有数字签名，Windows 第一次运行可能会提醒一次。</p>
+    <p class="jump">{groups.map((g) => <a class="more" href={`#${g.id}`}>{g.name}（{g.items.length}）</a>)}</p>
+  </div>
+  {groups.map((g) => (
+    <section class="wrap" id={g.id} aria-labelledby={`h-${g.id}`}>
+      <h2 id={`h-${g.id}`}>{g.name}</h2>
+      <ul class="rows">
+        {g.items.map(({ w, d }) => (
+          <li class="tint" style={tintStyle(w)}>
+            <a class="th" href={w.href} tabindex="-1" aria-hidden="true">{w.small ? <img src={w.small} alt="" loading="lazy" width="480" height="300" /> : <span class="blank"><span data-display>{mono(w.title)}</span></span>}</a>
+            <div>
+              <h3><a href={w.href}>{w.title}</a></h3>
+              <p>{w.subtitle}</p>
+              {d.note && <p class="dim">{d.note}</p>}
+            </div>
+            <div class="get">
+              <a class="btn" href={d.url} target="_blank" rel="noopener" aria-label={`下载${w.title}（${d.system}）`}>下载</a>
+              <span class="dim">{[g.id === 'other' ? d.system : '', d.version, d.size].filter(Boolean).join('，')}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+<style>
+  .jump { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  section { padding-top: clamp(20px, 3vw, 40px); scroll-margin-top: 64px; }
+  section h2 { margin-bottom: 12px; }
+  .rows li { display: grid; grid-template-columns: 220px minmax(0, 1fr) 190px; gap: clamp(16px, 2.500vw, 40px); align-items: center; padding-block: 22px; border-top: 1px solid var(--line); }
+  .th { aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: var(--field); text-decoration: none; }
+  .th img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  h3 { font-size: 28px; margin-bottom: 6px; }
+  h3 a { text-decoration: none; }
+  h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  p.dim { font-size: 15px; margin-top: 4px; }
+  .get { display: grid; gap: 8px; justify-items: start; }
+  .get .dim { font-size: 15px; }
+  @media (max-width: 860px) { .rows li { grid-template-columns: 112px minmax(0, 1fr); } .get { grid-column: 2; } }
+  @media (max-width: 520px) { .rows li { grid-template-columns: minmax(0, 1fr); } .get { grid-column: 1; } }
+</style>

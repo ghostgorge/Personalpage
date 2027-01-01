@@ -1,0 +1,146 @@
+# 管理后台的设置。平时不用改；换仓库或换分支时，改 backend 这一段。
+backend:
+  name: github
+  repo: ghostgorge/Personalpage
+  branch: master
+  auth_endpoint: api/auth
+  auth_scope: public_repo
+  commit_messages:
+    create: '新增：{{slug}}'
+    update: '修改：{{slug}}'
+    delete: '删除：{{slug}}'
+    uploadMedia: '上传图片：{{path}}'
+    deleteMedia: '删除图片：{{path}}'
+
+locale: zh-CN
+app_title: 心一信息 · 管理后台
+logo: { src: /favicon.svg }
+media_folder: /src/assets/works
+public_folder: /src/assets/works
+media_libraries:
+  default:
+    config:
+      slugify_filename: true
+      max_file_size: 10000000
+      transformations:
+        raster_image: { format: webp, quality: 80, width: 1600, height: 1600 }
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  - name: works
+    label: 作品
+    label_singular: 作品
+    description: 保存后网站会自动重新生成，大约一两分钟后生效。暂时不想显示的作品，打开“草稿”即可。
+    folder: src/content/works
+    create: true
+    delete: true
+    extension: md
+    format: yaml-frontmatter
+    identifier_field: title
+    slug:
+      editable: true
+      pattern: ['^[a-z0-9][a-z0-9-]*$', 只用小写英文字母、数字和短横线]
+      hint: 显示在网址里的英文短名，例如 ember-tower。发布后最好不要再改。
+    summary: "{{title}}{{draft | ternary('（草稿）', '')}}"
+    thumbnail: cover
+    sortable_fields: [order, date, title]
+    view_filters:
+      - { label: 草稿, field: draft, pattern: true }
+      - { label: 首页精选, field: featured, pattern: true }
+      - { label: 游戏, field: categories, pattern: 游戏 }
+      - { label: 教育学习, field: categories, pattern: 教育学习 }
+      - { label: 效率工具, field: categories, pattern: 效率工具 }
+      - { label: 数据与金融, field: categories, pattern: 数据与金融 }
+      - { label: 数字艺术, field: categories, pattern: 数字艺术 }
+      - { label: 桌面与手机应用, field: categories, pattern: 桌面与手机应用 }
+      - { label: AI 应用, field: categories, pattern: AI 应用 }
+    fields:
+      - { name: title, label: 名称, widget: string }
+      - { name: subtitle, label: 一句话介绍, widget: text, hint: 一两句话，说清楚它是什么、好在哪里。 }
+      - name: categories
+        label: 类型
+        widget: select
+        multiple: true
+        min: 1
+        options: [游戏, 教育学习, 效率工具, 数据与金融, 数字艺术, 桌面与手机应用, AI 应用]
+        hint: 可以选多个，第一个是主要类型。
+      - { name: date, label: 发布日期, widget: datetime, type: date, format: YYYY-MM-DD, default: '{{now}}' }
+      - { name: draft, label: 草稿, widget: boolean, default: false, required: false, hint: 打开后不在网站上显示。 }
+      - { name: featured, label: 首页精选, widget: boolean, default: false, required: false, hint: 首页最多显示 12 个。 }
+      - { name: order, label: 排序, widget: number, value_type: int, default: 100, required: false, hint: 数字越小越靠前；数字相同时，新的在前。 }
+      - { name: cover, label: 封面, widget: image, required: false, hint: 横图效果最好。上传的图片会自动压缩。不填就用第一张截图。 }
+      - name: gallery
+        label: 截图
+        label_singular: 截图
+        widget: list
+        required: false
+        collapsed: true
+        thumbnail: image
+        summary: '{{alt}}'
+        fields:
+          - { name: image, label: 图片, widget: image }
+          - { name: alt, label: 图片说明, widget: string, required: false }
+      - name: links
+        label: 在线地址
+        label_singular: 地址
+        widget: list
+        required: false
+        summary: '{{label}}：{{url}}'
+        fields:
+          - { name: label, label: 按钮文字, widget: string, default: 打开网站 }
+          - { name: url, label: 网址, widget: string, type: url }
+      - name: repos
+        label: GitHub 仓库
+        label_singular: 仓库
+        widget: list
+        required: false
+        field: { name: url, label: 仓库网址, widget: string, type: url }
+        hint: 只填公开仓库。
+      - name: downloads
+        label: 下载
+        label_singular: 安装包
+        widget: list
+        required: false
+        summary: '{{system}} {{version}}'
+        hint: 安装包上传到 GitHub 的 Releases，这里填链接。
+        fields:
+          - { name: system, label: 系统, widget: string, hint: 例如 Windows 10 / 11、安卓 7.0 以上 }
+          - { name: version, label: 版本, widget: string, required: false }
+          - { name: size, label: 大小, widget: string, required: false }
+          - { name: url, label: 下载地址, widget: string, type: url }
+          - { name: note, label: 安装说明, widget: text, required: false }
+      - name: posts
+        label: 相关文章
+        label_singular: 文章
+        widget: list
+        required: false
+        summary: '{{title}}'
+        fields:
+          - { name: title, label: 标题, widget: string }
+          - { name: url, label: 网址, widget: string, type: url }
+      - { name: notice, label: 声明, widget: text, required: false, hint: 例如“不构成投资建议”“非官方爱好者作品”。 }
+      - { name: body, label: 详细介绍, widget: markdown }
+
+singletons:
+  - name: site
+    label: 网站信息
+    file: src/data/site.json
+    format: json
+    fields:
+      - { name: name, label: 网站名称, widget: string }
+      - { name: headline, label: 首页大标题, widget: string }
+      - { name: intro, label: 一句话介绍, widget: text }
+      - { name: wechat, label: 公众号名称, widget: string }
+      - { name: github, label: GitHub 主页, widget: string, type: url }
+      - { name: blog, label: 博客网址, widget: string, type: url, hint: 结尾不要加斜杠。 }
+      - { name: icp, label: 备案号, widget: string, required: false }
+  - name: about
+    label: 关于页
+    file: src/content/pages/about.md
+    format: yaml-frontmatter
+    fields:
+      - { name: title, label: 标题, widget: string }
+      - { name: body, label: 正文, widget: markdown }

@@ -1,0 +1,28 @@
+---
+import { mono, tintStyle, type Work } from '../lib/works';
+interface Props { work: Work; lazy?: boolean; big?: boolean; }
+const { work: w, lazy = true, big = false } = Astro.props;
+const more = w.pics.filter((p) => p.meta.src !== w.coverPic?.meta.src).slice(0, 4).map((p) => p.meta.src).join(' ');
+---
+<article class="card tint" style={tintStyle(w)} data-more={more || undefined}>
+  <div class="pic">
+    {w.coverPic ? (
+      <img
+        src={big ? w.large : w.small}
+        srcset={`${w.small} 480w, ${w.large} 960w`}
+        sizes={big ? '(max-width: 760px) 92vw, 50vw' : '(max-width: 700px) 92vw, 380px'}
+        alt={w.coverPic.alt}
+        width={w.coverPic.meta.width}
+        height={w.coverPic.meta.height}
+        loading={lazy ? 'lazy' : 'eager'}
+      />
+    ) : (
+      <div class="blank" aria-hidden="true"><span data-display>{mono(w.title)}</span></div>
+    )}
+  </div>
+  <div class="txt">
+    <h3><a href={w.href}>{w.title}</a></h3>
+    <p>{w.subtitle}</p>
+    <p class="meta">{w.platforms.map((p) => <span>{p}</span>)}<span>{w.date.getUTCFullYear()}</span></p>
+  </div>
+</article>

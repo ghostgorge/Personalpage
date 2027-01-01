@@ -1,0 +1,26 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { getWorks } from '../lib/works';
+const page = (await getEntry('pages', 'about'))!;
+const { Content } = await render(page);
+const pics = (await getWorks()).filter((w) => w.small).slice(0, 9);
+---
+<Base title={page.data.title}>
+  <div class="wrap two">
+    <div>
+      <h1>{page.data.title}</h1>
+      <div class="prose"><Content /></div>
+    </div>
+    <ul class="pics" aria-label="一些作品">{pics.map((w) => <li><a href={w.href}><img src={w.small} alt={w.title} width="480" height="300" /></a></li>)}</ul>
+  </div>
+</Base>
+<style>
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(32px, 6vw, 110px); padding-block: clamp(36px, 6vw, 88px); align-items: start; }
+  h1 { margin-bottom: 28px; }
+  .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pics li:first-child { grid-column: 1 / -1; }
+  .pics img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 10px; transition: transform 0.4s var(--ease); }
+  .pics a:hover img { transform: translateY(-4px); }
+  @media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+</style>

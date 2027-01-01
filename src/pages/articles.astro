@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import posts from '../data/posts.json';
+import { getWorks, zhDate } from '../lib/works';
+const works = await getWorks();
+const by = new Map(works.flatMap((w) => w.posts.map((p) => [p.url, w] as const)));
+const months = [...Map.groupBy(posts, (p) => p.date.slice(0, 7))];
+---
+<Base title="文章" description="作品背后的制作过程和技术文章，最近 80 篇。">
+  <div class="wrap pagehead">
+    <h1>文章</h1>
+    <p>作品是怎么做出来的，踩过哪些坑，都写在博客里。这里列出最近 {posts.length} 篇，更早的去<a href={site.blog}>博客</a>看。</p>
+  </div>
+  <div class="wrap" id="posts" data-api={`${site.blog}/wp-json/wp/v2/posts?per_page=20&_fields=id,date,link,title`} data-known={posts[0]?.date}>
+    {months.map(([m, list]) => (
+      <section data-month={m}>
+        <h2>{Number(m.slice(0, 4))} 年 {Number(m.slice(5))} 月</h2>
+        <ul class="list">
+          {list.map((p) => (
+            <li data-id={p.id}><a href={p.url} target="_blank" rel="noopener"><span>{p.title}</span><time class="dim" datetime={p.date}>{Number(p.date.slice(8))} 日</time></a>{by.has(p.url) && <a class="more dim" href={by.get(p.url)!.href}>看作品：{by.get(p.url)!.title}</a>}</li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+<script>
+  // 打开页面时去博客看一眼有没有更新的文章；取不到就保持原样。
+  const root = document.getElementById('posts')!;
+  const known = new Set([...root.querySelectorAll<HTMLElement>('[data-id]')].map((x) => x.dataset.id));
+  try {
+    const r = await fetch(root.dataset.api!, { signal: AbortSignal.timeout(8000) });
+    const list: { id: number; date: string; link: string; title: { rendered: string } }[] = r.ok ? await r.json() : [];
+    for (const p of list.reverse()) {
+      if (known.has(String(p.id)) || p.date.slice(0, 10) < root.dataset.known! || !/^https?:\/\//.test(p.link)) continue;
+      const month = p.date.slice(0, 7);
+      let sec = root.querySelector(`[data-month="${month}"]`);
+      if (!sec) {
+        sec = document.createElement('section');
+        (sec as HTMLElement).dataset.month = month;
+        const h = document.createElement('h2');
+        h.textContent = `${Number(month.slice(0, 4))} 年 ${Number(month.slice(5))} 月`;
+        const ul = document.createElement('ul');
+        ul.className = 'list';
+        sec.append(h, ul);
+        root.prepend(sec);
+      }
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = p.link;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const s = document.createElement('span');
+      s.textContent = new DOMParser().parseFromString(p.title.rendered, 'text/html').body.textContent;
+      const t = document.createElement('time');
+      t.className = 'dim';
+      t.textContent = `${Number(p.date.slice(8, 10))} 日`;
+      a.append(s, t);
+      li.append(a);
+      sec.querySelector('ul')!.prepend(li);
+    }
+  } catch {}
+</script>
+<style is:global>
+  #posts section { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 8px 24px; padding-block: 28px; border-top: 1px solid var(--line); }
+  #posts h2 { font-size: 26px; padding-top: 10px; }
+  #posts li > a:first-child { display: flex; justify-content: space-between; gap: 20px; padding-block: 10px; text-decoration: none; font-size: 18px; line-height: 1.5; }
+  #posts li > a:first-child:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  #posts time { white-space: nowrap; font-size: 15px; }
+  #posts .more { font-size: 15px; margin-top: -8px; }
+  @media (max-width: 760px) { #posts section { grid-template-columns: minmax(0, 1fr); } }
+</style>

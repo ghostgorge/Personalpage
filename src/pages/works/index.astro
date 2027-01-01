@@ -1,0 +1,140 @@
+---
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { CATEGORIES, PLATFORMS, getWorks, ymd } from '../../lib/works';
+const works = await getWorks();
+const cats = CATEGORIES.map((c) => ({ ...c, n: works.filter((w) => w.categories.includes(c.name)).length })).filter((c) => c.n);
+const plats = PLATFORMS.filter((p) => works.some((w) => w.platforms.includes(p)));
+const years = [...new Set(works.map((w) => w.date.getUTCFullYear()))].sort((a, b) => b - a);
+---
+<Base title="全部作品" description={`${works.length} 个作品：游戏、学习网站、效率工具和桌面应用，可以按类型、平台和年份筛选。`}>
+  <div class="wrap pagehead"><h1>全部作品</h1></div>
+  <form class="wrap filter" id="filter" role="search" onsubmit="return false">
+    <label class="sr" for="q">搜索作品</label>
+    <input id="q" name="q" type="search" placeholder="搜名字或用途，比如“麻将”“PDF”" autocomplete="off" />
+    <div class="sel">
+      <label><span>平台</span><select id="on" name="on"><option value="">全部</option>{plats.map((p) => <option>{p}</option>)}</select></label>
+      <label><span>年份</span><select id="year" name="year"><option value="">全部</option>{years.map((y) => <option>{y}</option>)}</select></label>
+      <label><span>排序</span><select id="sort" name="sort"><option value="">推荐</option><option value="new">最新</option><option value="old">最早</option></select></label>
+    </div>
+    <fieldset>
+      <legend class="sr">类型</legend>
+      <label class="chip"><input type="radio" name="type" value="" checked /><span>全部 {works.length}</span></label>
+      {cats.map((c) => <label class="chip"><input type="radio" name="type" value={c.slug} /><span>{c.name} {c.n}</span></label>)}
+    </fieldset>
+  </form>
+  <p class="wrap count" role="status" id="count"></p>
+  <ul class="wrap grid" id="list">
+    {works.map((w, i) => (
+      <li
+        data-type={CATEGORIES.filter((c) => w.categories.includes(c.name)).map((c) => c.slug).join(' ')}
+        data-on={w.platforms.join(' ')}
+        data-year={w.date.getUTCFullYear()}
+        data-date={ymd(w.date)}
+        data-i={i}
+        data-text={`${w.title} ${w.subtitle} ${w.categories.join(' ')} ${w.platforms.join(' ')} ${w.id}`.toLowerCase()}
+      >
+        <Card work={w} lazy={i > 5} />
+      </li>
+    ))}
+  </ul>
+  <div class="wrap none" id="none" hidden>
+    <p>没有符合条件的作品。</p>
+    <button class="btn line" type="button" id="reset">清空筛选</button>
+  </div>
+</Base>
+
+<script>
+  const form = document.getElementById('filter') as HTMLFormElement;
+  const list = document.getElementById('list')!;
+  const items = [...list.children] as HTMLLIElement[];
+  const count = document.getElementById('count')!;
+  const none = document.getElementById('none')!;
+  const KEYS = ['q', 'type', 'on', 'year', 'sort'] as const;
+  const field = (k: string) => form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | RadioNodeList;
+
+  const read = () => {
+    const p = new URLSearchParams(location.search);
+    for (const k of KEYS) {
+      const el = field(k);
+      el.value = p.get(k) ?? '';
+      if (k === 'type' && ![...(el as RadioNodeList)].some((r) => (r as HTMLInputElement).checked))
+        ((el as RadioNodeList)[0] as HTMLInputElement).checked = true;
+      if (el instanceof HTMLSelectElement && el.selectedIndex < 0) el.selectedIndex = 0;
+    }
+  };
+  let sorted = '';
+  const apply = (write = true) => {
+    const v = Object.fromEntries(KEYS.map((k) => [k, field(k).value.trim()])) as Record<(typeof KEYS)[number], string>;
+    const words = v.q.toLowerCase().split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const li of items) {
+      const d = li.dataset;
+      const ok =
+        (!v.type || d.type!.split(' ').includes(v.type)) &&
+        (!v.on || d.on!.split(' ').includes(v.on)) &&
+        (!v.year || d.year === v.year) &&
+        words.every((x) => d.text!.includes(x));
+      li.hidden = !ok;
+      if (ok) n++;
+    }
+    if (v.sort !== sorted) {
+      sorted = v.sort;
+      const by = (a: HTMLElement, b: HTMLElement) =>
+        sorted ? (sorted === 'new' ? 1 : -1) * b.dataset.date!.localeCompare(a.dataset.date!) : Number(a.dataset.i) - Number(b.dataset.i);
+      list.append(...[...items].sort(by));
+    }
+    none.hidden = n > 0;
+    count.textContent = n === items.length ? '' : `找到 ${n} 个`;
+    if (write) {
+      const p = new URLSearchParams(KEYS.filter((k) => v[k]).map((k) => [k, v[k]]));
+      history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+    }
+  };
+  form.addEventListener('input', () => apply());
+  document.getElementById('reset')!.addEventListener('click', () => {
+    form.reset();
+    apply();
+    document.getElementById('q')!.focus();
+  });
+  addEventListener('popstate', () => (read(), apply(false)));
+  read();
+  apply(false);
+</script>
+
+<style>
+  .filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: center; }
+  input[type='search'] { width: 100%; min-height: 52px; padding: 8px 20px; border-radius: 999px; border: 2px solid var(--line); background: var(--panel); font-size: 17px; }
+  input[type='search']:focus-visible { outline: none; border-color: var(--ink); }
+  ::placeholder { color: var(--dim); opacity: 1; }
+  .sel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .sel label { display: flex; align-items: center; gap: 8px; }
+  .sel span { color: var(--dim); font-size: 15px; white-space: nowrap; }
+  select { min-height: 44px; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 16px; }
+  fieldset { grid-column: 1 / -1; border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; margin: 0; }
+  .chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--line); }
+  .chip:hover span { border-color: var(--dim); }
+  .chip input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .count { min-height: 28px; margin-block: 16px; color: var(--dim); }
+  #list li { display: grid; }
+  #list li[hidden] { display: none; }
+  .none:not([hidden]) { display: grid; gap: 16px; justify-items: start; padding-block: 48px; font-size: 20px; }
+  @media (max-width: 860px) {
+    .filter { grid-template-columns: minmax(0, 1fr); }
+    fieldset { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gut) * -1); padding-inline: var(--gut); scrollbar-width: none; padding-block: 4px; }
+    .chip { flex: none; }
+  }
+  @media (max-width: 560px) {
+    .sel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sel label { display: grid; gap: 2px; }
+    #list :global(.card) { display: grid; grid-template-columns: 38% minmax(0, 1fr); }
+    #list :global(.pic) { aspect-ratio: auto; min-height: 132px; }
+    #list :global(.pic img) { position: absolute; inset: 0; }
+    #list :global(.txt) { padding: 12px 14px; }
+    #list :global(h3) { font-size: 22px; }
+    #list :global(.card p) { font-size: 14px; }
+  }
+</style>

@@ -1,0 +1,186 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { catSlug, getWorks, mono, tintStyle, ymd, zhDate, type Work } from '../../lib/works';
+
+export async function getStaticPaths() {
+  const works = await getWorks();
+  return works.map((work, i) => {
+    const score = (w: Work) => w.categories.filter((c) => work.categories.includes(c)).length * 2 + (w.categories[0] === work.categories[0] ? 2 : 0) + (w.small ? 1 : 0);
+    const at = (w: Work) => (works.indexOf(w) - i + works.length) % works.length;
+    const related = works.filter((w) => w !== work).sort((a, b) => score(b) - score(a) || at(a) - at(b)).slice(0, 4);
+    return { params: { id: work.id }, props: { work, related } };
+  });
+}
+interface Props { work: Work; related: Work[]; }
+const { work: w, related } = Astro.props;
+const { Content } = await render(w.entry);
+const repoName = (u: string) => u.replace(/\/+$/, '').split('/').pop();
+const shots = w.pics;
+const first = Math.max(0, shots.findIndex((p) => p.meta.src === w.coverPic?.meta.src));
+const reel = shots.map((p, i) => ({ p, i })).filter((x) => x.i !== first);
+---
+<Base title={w.title} description={w.subtitle} image={w.large}>
+  <article>
+    <header class="head wrap tint" style={tintStyle(w)}>
+      <div class="intro">
+        <h1>{w.title}</h1>
+        <p class="sub">{w.subtitle}</p>
+        <div class="btns">
+          {w.links.map((l, i) => (
+            <a class:list={['btn', i > 0 && 'line']} href={l.url} target="_blank" rel="noopener">{l.label}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg></a>
+          ))}
+          {w.downloads.length > 0 && <a class:list={['btn', w.links.length > 0 && 'line']} href="#download">下载</a>}
+          {w.repos[0] && <a class:list={['btn', w.links.length + w.downloads.length > 0 && 'line']} href={w.repos[0]} target="_blank" rel="noopener">看源码</a>}
+        </div>
+      </div>
+      <div class="coverbox">
+        {w.coverPic ? (
+          <button type="button" class="shot" data-n={first} aria-label={`放大查看：${w.coverPic.alt}`}><img src={w.coverPic.meta.src} alt={w.coverPic.alt} width={w.coverPic.meta.width} height={w.coverPic.meta.height} fetchpriority="high" /></button>
+        ) : (
+          <div class="blank" aria-hidden="true"><span data-display>{mono(w.title)}</span></div>
+        )}
+      </div>
+    </header>
+
+    {reel.length > 0 && (
+      <ul class="reel" aria-label="截图">
+        {reel.map(({ p, i }) => (
+          <li><button type="button" class="shot" data-n={i} aria-label={`放大查看：${p.alt}`}><img src={p.meta.src} alt={p.alt} width={p.meta.width} height={p.meta.height} loading="lazy" /></button></li>
+        ))}
+      </ul>
+    )}
+
+    <div class="wrap body">
+      <div class="prose"><Content />{w.notice && <p class="notice">{w.notice}</p>}</div>
+      <aside>
+        {w.downloads.length > 0 && (
+          <section id="download">
+            <h2>下载</h2>
+            <ul class="dls">
+              {w.downloads.map((d) => (
+                <li>
+                  <a href={d.url} target="_blank" rel="noopener"><strong>{d.system}</strong><span>{[d.version, d.size].filter(Boolean).join('，') || '到发布页下载'}</span></a>
+                  {d.note && <p>{d.note}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <dl>
+          <div><dt>类型</dt><dd>{w.categories.map((c) => <a href={`/works/?type=${catSlug(c) ?? ''}`}>{c}</a>)}</dd></div>
+          {w.platforms.length > 0 && <div><dt>平台</dt><dd>{w.platforms.map((p) => <span>{p}</span>)}</dd></div>}
+          <div><dt>发布</dt><dd><time datetime={ymd(w.date)}>{zhDate(w.date)}</time></dd></div>
+          {w.repos.length > 0 && <div><dt>源码</dt><dd>{w.repos.map((r) => <a href={r} target="_blank" rel="noopener">{repoName(r)}</a>)}</dd></div>}
+          {w.posts.length > 0 && <div><dt>文章</dt><dd>{w.posts.map((p) => <a href={p.url} target="_blank" rel="noopener">{p.title}</a>)}</dd></div>}
+        </dl>
+      </aside>
+    </div>
+  </article>
+
+  <section class="band wrap" aria-labelledby="rel">
+    <div class="headrow"><h2 id="rel">再看看这些</h2><a class="more" href="/works/">全部作品</a></div>
+    <div class="grid rel">{related.map((r) => <Card work={r} />)}</div>
+  </section>
+
+  {shots.length > 0 && (
+    <dialog id="box" aria-label="截图查看">
+      <div class="stage">{shots.map((p) => <figure><img data-src={p.meta.src} alt={p.alt} width={p.meta.width} height={p.meta.height} /><figcaption>{p.alt}</figcaption></figure>)}</div>
+      <button type="button" class="x" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      {shots.length > 1 && <>
+        <button type="button" class="prev" aria-label="上一张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button type="button" class="next" aria-label="下一张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+      </>}
+    </dialog>
+  )}
+</Base>
+
+<script>
+  const box = document.getElementById('box') as HTMLDialogElement | null;
+  if (box) {
+    const stage = box.querySelector<HTMLElement>('.stage')!;
+    const figs = [...stage.children] as HTMLElement[];
+    const now = () => Math.round(stage.scrollLeft / stage.clientWidth);
+    const load = (i: number) => {
+      const img = figs[i]?.querySelector('img');
+      if (img?.dataset.src) {
+        img.src = img.dataset.src;
+        delete img.dataset.src;
+      }
+    };
+    const to = (i: number, smooth = true) => {
+      const n = (i + figs.length) % figs.length;
+      [n, n + 1, n - 1].forEach(load);
+      stage.scrollTo({ left: n * stage.clientWidth, behavior: smooth && matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'instant' });
+    };
+    document.querySelectorAll<HTMLElement>('.shot').forEach((b) =>
+      b.addEventListener('click', () => {
+        box.showModal();
+        to(Number(b.dataset.n), false);
+      }),
+    );
+    stage.addEventListener('scroll', () => [now(), now() + 1].forEach(load), { passive: true });
+    box.querySelector('.x')!.addEventListener('click', () => box.close());
+    box.querySelector('.prev')?.addEventListener('click', () => to(now() - 1));
+    box.querySelector('.next')?.addEventListener('click', () => to(now() + 1));
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        to(now() + (e.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
+    box.addEventListener('click', (e) => {
+      if ((e.target as Element).matches('figure, .stage')) box.close();
+    });
+  }
+</script>
+
+<style>
+  .head { background: var(--field); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 72px); align-items: center; padding-block: clamp(28px, 4.500vw, 72px); }
+  .intro { display: grid; gap: 20px; }
+  .head h1 { font-size: clamp(38px, 4.800vw, 72px); overflow-wrap: anywhere; }
+  .sub { font-size: clamp(18px, 1.500vw, 22px); line-height: 1.6; max-width: 26em; }
+  .head .btn.line { border-color: currentColor; }
+  .coverbox { border-radius: 14px; overflow: hidden; background: var(--field2); view-transition-name: cover; }
+  .coverbox img { width: 100%; max-height: min(64vh, 620px); object-fit: cover; object-position: top; }
+  .coverbox .blank { aspect-ratio: 16 / 9; }
+  .shot { display: block; width: 100%; border: 0; padding: 0; background: none; cursor: zoom-in; }
+  .reel { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding: 20px var(--gut) 14px; scroll-padding-inline: var(--gut); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .reel li { flex: none; scroll-snap-align: start; }
+  .reel img { height: clamp(150px, 17vw, 250px); width: auto; max-width: none; border-radius: 10px; }
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: clamp(32px, 6vw, 110px); padding-top: clamp(32px, 4vw, 64px); align-items: start; }
+  aside { display: grid; gap: 32px; position: sticky; top: 88px; }
+  aside h2 { font-size: 28px; margin-bottom: 12px; }
+  .dls { display: grid; gap: 18px; }
+  .dls a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 14px; min-height: 56px; padding: 12px 20px; border-radius: 12px; background: var(--ink); color: var(--bg); text-decoration: none; }
+  .dls a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+  .dls p { font-size: 15px; line-height: 1.6; color: var(--dim); margin-top: 8px; }
+  dl { display: grid; }
+  dl div { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 12px; padding-block: 12px; border-top: 1px solid var(--line); }
+  dt { color: var(--dim); }
+  dd { display: flex; flex-wrap: wrap; gap: 4px 14px; line-height: 1.6; }
+  dd a { text-underline-offset: 4px; overflow-wrap: anywhere; }
+  .notice { padding: 16px 20px; background: var(--panel); border-radius: 12px; font-size: 15px; }
+  .rel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .rel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) {
+    .head, .body { grid-template-columns: minmax(0, 1fr); }
+    .coverbox { order: -1; }
+    aside { position: static; }
+  }
+  @media (max-width: 560px) { .rel { grid-template-columns: minmax(0, 1fr); } }
+  dialog { border: 0; padding: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: #0c0d0f; color: #f1f0ec; }
+  dialog::backdrop { background: #0c0d0f; }
+  .stage { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .stage figure { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; padding: 64px clamp(12px, 6vw, 88px) 20px; gap: 14px; }
+  .stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+  figcaption { font-size: 15px; text-align: center; max-width: 48em; }
+  dialog button { position: fixed; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; border: 0; background: #26282d; color: #fff; }
+  dialog button:focus-visible { outline-color: #fff; }
+  dialog svg { width: 24px; height: 24px; }
+  .x { top: 12px; right: 16px; }
+  .prev { left: 16px; top: calc(50% - 26px); }
+  .next { right: 16px; top: calc(50% - 26px); }
+  @media (max-width: 760px) { .prev, .next { top: auto; bottom: 16px; } .stage figure { padding-bottom: 84px; } }
+</style>

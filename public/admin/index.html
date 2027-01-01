@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>管理后台</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <noscript>管理后台需要启用 JavaScript。</noscript>
+    <script>window.CMS_MANUAL_INIT = true;</script>
+    <script src="/admin/sveltia-cms.js"></script>
+    <script>
+      // 登录接口就在本站，网址随部署的域名自动变化，不用写死在 config.yml 里。
+      CMS.init({ config: { load_config_file: true, backend: { base_url: location.origin } } });
+    </script>
+  </body>
+</html>
