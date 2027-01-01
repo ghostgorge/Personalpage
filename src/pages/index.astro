@@ -7,7 +7,7 @@ import posts from '../data/posts.json';
 import { CATEGORIES, getWorks, mono, tintStyle, ymd, zhDate } from '../lib/works';
 
 const works = await getWorks();
-const featured = works.filter((w) => w.featured).slice(0, 12);
+const featured = works.filter((w) => w.featured).slice(0, 14);
 const withPic = works.filter((w) => w.small);
 const wall = withPic.map((w) => ({ t: w.title, h: w.href, s: w.small, r: w.coverPic!.meta.width / w.coverPic!.meta.height }));
 const latest = [...works].sort((a, b) => +b.date - +a.date).filter((w) => !w.featured).slice(0, 7);
@@ -23,7 +23,9 @@ const cats = CATEGORIES.map((c) => {
 const flow = featured.filter((w) => w.small);
 const act = (w: (typeof works)[number]) => (w.links[0] ? { url: w.links[0].url, label: w.links[0].label } : w.downloads[0] ? { url: w.downloads[0].url, label: '下载' } : undefined);
 const folders = CATEGORIES.map((c) => ({ ...c, list: works.filter((w) => w.categories.includes(c.name)) })).filter((c) => c.list.length);
-const spans = ['w7', 'w5', 'w4', 'w4', 'w4', 'w5', 'w7', 'w4', 'w4', 'w4', 'w6', 'w6'];
+// 前 10 个固定，后面按个数排满整行
+const tail = { 13: ['w4', 'w4', 'w4'], 14: ['w7', 'w5', 'w6', 'w6'] }[featured.length] ?? ['w6', 'w6'];
+const spans = ['w7', 'w5', 'w4', 'w4', 'w4', 'w5', 'w7', 'w4', 'w4', 'w4', ...tail];
 ---
 <Base image={featured[0]?.large} home>
   <canvas id="wall" aria-hidden="true"></canvas>
