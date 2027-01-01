@@ -67,5 +67,6 @@ npm run refresh  # 更新文章列表和仓库的更新时间
 | 作品图片 | `src/assets/works/` |
 | 网站名称、公众号、备案号 | `src/data/site.json` |
 | 颜色和字体 | `src/styles/global.css` |
+| 首页的黑洞和作品轨道 | `src/scripts/cosmos.ts` |
 | 后台有哪些字段 | `public/admin/config.yml`，同时改 `src/content.config.ts` |
 | 后台的 GitHub 登录 | `functions/api/` |
