@@ -45,9 +45,27 @@
 - **删除作品**：勾选后点“删除”。
 - **首页精选和顺序**：“首页精选”最多显示 12 个；“排序”数字越小越靠前。
 - **安装包**：传到对应仓库的 GitHub Releases，再把链接填进“下载”。
+- **首页小组件**：后台 → 网站设置 → 网站信息 → 首页小组件。去掉哪个，首页就不显示哪个。
 - **图片**：上传时自动压缩成 WebP。没有截图的作品，会用名称做封面。
 
 保存后 Cloudflare 会自动重新生成网站，等构建完成就能看到。
+
+## 主题和小组件
+
+右上角的圆形按钮可以切换主题：“流光”是默认主题，毛玻璃风格，有浅色和深色；“黑洞”只有深色。选择保存在访客自己的浏览器里。
+
+首页小组件用的都是免费、不需要密钥的公开接口：
+
+| 内容 | 来源 | 怎么取 |
+| --- | --- | --- |
+| 天气、城市搜索 | [Open-Meteo](https://open-meteo.com)（非商业用途免费） | 访客的浏览器直接请求 |
+| 每日一句 | [一言](https://hitokoto.cn) | 访客的浏览器直接请求 |
+| 空间站位置 | [Where the ISS at](https://wheretheiss.at) | `/api/sky`，有缓存 |
+| 地震 | [美国地质调查局](https://earthquake.usgs.gov) | `/api/sky`，有缓存 |
+| 资讯标题 | 奇客 Solidot、少数派、IT 之家的公开 RSS | `/api/news`，缓存 15 分钟 |
+| 访客大致在哪座城市 | Cloudflare 按网络地址估算 | `/api/here`，不做记录 |
+
+地球上的陆地来自 [Natural Earth](https://www.naturalearthdata.com)（公有领域），只画陆地，不画国界。某个接口取不到时，对应的小组件会给出提示或隐藏，不影响其他内容。
 
 ## 在电脑上修改
 
@@ -67,6 +85,9 @@ npm run refresh  # 更新文章列表和仓库的更新时间
 | 作品图片 | `src/assets/works/` |
 | 网站名称、公众号、备案号 | `src/data/site.json` |
 | 颜色和字体 | `src/styles/global.css` |
-| 首页的黑洞和作品轨道 | `src/scripts/cosmos.ts` |
+| “流光”主题的封面和背景 | `src/scripts/flow.ts` |
+| “黑洞”主题的黑洞和作品轨道 | `src/scripts/cosmos.ts` |
+| 天气、每日一句、资讯 | `src/components/Today.astro`、`src/scripts/today.ts` |
+| 地球 | `src/scripts/globe.ts` |
 | 后台有哪些字段 | `public/admin/config.yml`，同时改 `src/content.config.ts` |
-| 后台的 GitHub 登录 | `functions/api/` |
+| 后台的 GitHub 登录、小组件接口 | `functions/api/` |

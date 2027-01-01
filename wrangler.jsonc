@@ -9,7 +9,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    // 只有后台登录接口需要运行代码，其余都是静态文件。
+    // 只有后台登录和首页小组件的接口需要运行代码，其余都是静态文件。
     "run_worker_first": ["/api/*"]
   }
 }

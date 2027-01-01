@@ -34,10 +34,10 @@ uniform sampler2D tSky; uniform vec3 uC,uR,uU,uF; uniform vec2 uShift; uniform f
 const float RS=.62, IN=2.7, OUT=9.4;
 float layer(vec3 d,float n,float r,float cut){ vec3 p=d*n,i=floor(p),o=h3(i); if(o.x*o.y<cut) return 0.;
  vec3 q=fract(p)-.5-(h3(i+9.)-.5)*.6; float e=length(q)/(n*r); float tw=.78+.22*sin(uT*(1.+o.z*2.)+o.y*40.); return exp(-e*e)*(.35+o.z*o.z)*tw; }
-vec3 sky(vec3 d){ float c=cos(uPitch),s=sin(uPitch); d=vec3(d.x,c*d.y-s*d.z,s*d.y+c*d.z);
+vec3 sky(vec3 d,float k){ float c=cos(uPitch),s=sin(uPitch); d=vec3(d.x,c*d.y-s*d.z,s*d.y+c*d.z);
  vec3 g=texture(tSky,vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5)).rgb; g*=g;
  float a=layer(d,150.,uPx*.8,.42)*.4+layer(d,64.,uPx*.95,.45)*.9; float b=layer(d,24.,uPx*1.5,.5)*2.6;
- return g+a*vec3(.86,.92,1.)+b*mix(vec3(1.,.78,.55),vec3(.72,.86,1.),h1(floor(d*26.))); }
+ return g+k*(a*vec3(.86,.92,1.)+b*mix(vec3(1.,.78,.55),vec3(.72,.86,1.),h1(floor(d*26.)))); }
 float streak(float ph,float r){ vec3 p=vec3(cos(ph)*1.7,sin(ph)*1.7,r*2.6); return vn(p)*.5+vn(p*2.3+5.)*.3+vn(p*vec3(4.,4.,7.)+9.)*.28; }
 vec4 disc(vec3 p,vec3 v){ float r=length(p.xz); if(r<IN||r>OUT) return vec4(0.);
  float ph=atan(p.z,p.x), w=2.1/pow(r,1.5)*3.2, k=uT*.11, f=fract(k), g=fract(k+.5), L=1./.11;
@@ -54,8 +54,8 @@ void main(){ vec2 q=(vUv*2.-1.-uShift)*vec2(uAsp,1.)*uTan; vec3 v=normalize(uF+u
   for(int i=0;i<110;i++){ float r=length(p); if(r<1.02){ hole=true; break; } if(r>B+.4&&dot(p,v)>0.) break;
    float ds=clamp((r-.9)*.16,.035,.75); ds=min(ds,max(.05,abs(p.y)*.9+.06)+step(OUT,r)); vec3 o=p; v+=-1.5*h2*p/pow(r,5.)*ds; p+=v*ds;
    if(o.y*p.y<0.){ vec4 d=disc(mix(o,p,o.y/(o.y-p.y)),v); if(n>1.5) d*=.12; n+=1.; col+=(1.-a)*d.rgb; a+=(1.-a)*d.a; if(a>.97) break; } }
-  if(hole) a=1.; else if(a<.97) col+=(1.-a)*sky(normalize(v)); 
- } else { vec3 n=normalize(cross(cross(v,p),v)); col=sky(normalize(v-n*(2./b)*smoothstep(40.,B,b)*-1.*sign(dot(n,p))*-1.)); }
+  if(hole) a=1.; else if(a<.97) col+=(1.-a)*sky(normalize(v),1.); 
+ } else { vec3 n=normalize(cross(cross(v,p),v)); col=sky(normalize(v-n*(2./b)*smoothstep(40.,B,b)*-1.*sign(dot(n,p))*-1.),0.); }
  col=1.-exp(-col*1.25); col=pow(col,vec3(.4545)); col+=(h1(vec3(gl_FragCoord.xy,fract(uT)))-.5)/170.; color=vec4(col,a); }`;
 
 const blurFrag = `#version 300 es
@@ -86,6 +86,15 @@ void main(){ float r=6.4+seed.x*5.6, ph=seed.y*6.2831853-uSpin*(.6+seed.z*.7)-uT
 const dustFrag = `#version 300 es
 precision highp float; in float vA; in float vW; out vec4 color; uniform float uIn;
 void main(){ float d=length(gl_PointCoord-.5)*2.; color=vec4(mix(vec3(1.,.55,.25),vec3(.95,.93,.9),vW),vA*uIn*.75*pow(max(0.,1.-d),1.6)); }`;
+
+const starVert = `#version 300 es
+in vec4 star; out vec3 vC; uniform vec3 uC,uR,uU,uF; uniform vec2 uShift; uniform float uTan,uAsp,uPitch,uDpr,uT,uDim;
+void main(){ float c=cos(uPitch),s=sin(uPitch); vec3 d=vec3(star.x,c*star.y+s*star.z,-s*star.y+c*star.z); float w=dot(d,uF);
+ gl_Position=vec4(dot(d,uR)/(uTan*uAsp)+uShift.x*w,dot(d,uU)/uTan+uShift.y*w,0.,w); float k=star.w, big=pow(k,18.);
+ float tw=.8+.2*sin(uT*(1.+k*3.)+k*90.); vC=mix(vec3(1.,.82,.64),vec3(.80,.90,1.),fract(k*57.))*(.22+.5*k*k+big*1.2)*tw*uDim*smoothstep(6.1,6.7,length(cross(uC,d)));
+ gl_PointSize=uDpr*(1.15+.55*k+1.9*big); }`;
+const starFrag = `#version 300 es
+precision highp float; in vec3 vC; out vec4 color; void main(){ float d=length(gl_PointCoord-.5)*2.; color=vec4(vC,1.-smoothstep(.45,1.,d)); }`;
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mixv = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -153,6 +162,17 @@ export async function startCosmos(hero: HTMLElement, canvas: HTMLCanvasElement, 
   dustProgram.setBlendFunc(gl.SRC_ALPHA, gl.ONE);
   const dust = new Mesh(gl, { mode: gl.POINTS, geometry: new Geometry(gl, { seed: { size: 4, data: seeds } }), program: dustProgram, frustumCulled: false });
 
+  // 远处的星星按屏幕的实际分辨率单独画，保持清晰
+  const sphere = new Float32Array(11000 * 4);
+  for (let i = 0; i < sphere.length; i += 4) {
+    const [z, a] = [Math.random() * 2 - 1, Math.random() * Math.PI * 2];
+    const r = Math.sqrt(1 - z * z);
+    sphere.set([r * Math.cos(a), z, r * Math.sin(a), Math.random()], i);
+  }
+  const starProgram = new Program(gl, { vertex: starVert, fragment: starFrag, transparent: true, ...off, uniforms: { ...view, uT: time, uPitch: hole.u.uPitch, uDpr: { value: dpr }, uDim: show.u.uDim } });
+  starProgram.setBlendFunc(gl.SRC_ALPHA, gl.ONE);
+  const stars = new Mesh(gl, { mode: gl.POINTS, geometry: new Geometry(gl, { star: { size: 4, data: sphere } }), program: starProgram, frustumCulled: false });
+
   // 画质：先按屏幕大小估计，再按实际帧率往下调
   canvas.style.width = canvas.style.height = '';
   let [w, h, q, skip] = [1, 1, 1, 1];
@@ -166,11 +186,11 @@ export async function startCosmos(hero: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const size = () => {
     const [nw, nh] = [innerWidth, canvas.clientHeight];
-    if (nw === w && nh === h) return;
+    if (!nh || (nw === w && nh === h)) return;
     [w, h] = [nw, nh];
     renderer.setSize(w, h);
     canvas.style.width = canvas.style.height = '';
-    q = Math.min(q === 1 ? dpr : q, Math.sqrt(1.0e6 / (w * h)));
+    q = Math.min(q === 1 ? dpr : q, Math.sqrt(1.6e6 / (w * h)));
     build();
   };
   size();
@@ -273,7 +293,7 @@ export async function startCosmos(hero: HTMLElement, canvas: HTMLCanvasElement, 
     const s = scrollY / (hero.offsetHeight || 1);
     const past = s > 1.05;
     frame++;
-    if (past && (root.dataset.theme === 'light' || frame % 2)) return;
+    if (past && frame % 2) return;
     const raw = (now - last) / 1000;
     last = now;
     const dt = clamp(raw || 0.016, 0.001, 0.05);
@@ -368,6 +388,7 @@ export async function startCosmos(hero: HTMLElement, canvas: HTMLCanvasElement, 
     }
     show.u.uMask.value = 0;
     renderer.render({ scene: show.mesh, clear: false });
+    renderer.render({ scene: stars, clear: false });
     if (past) return;
     const d = dustProgram.uniforms;
     d.uSpin.value = spin;
@@ -384,12 +405,14 @@ export async function startCosmos(hero: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const sync = () => {
     cancelAnimationFrame(raf);
-    if (document.hidden || dead) return;
+    if (document.hidden || dead || root.dataset.style !== 'hole') return;
+    size();
     last = performance.now();
     slow = seen = 0;
     raf = requestAnimationFrame(draw);
   };
   document.addEventListener('visibilitychange', sync);
+  addEventListener('stylechange', sync);
   canvas.addEventListener('webglcontextlost', stop);
 
   const load = async (c: (typeof cards)[number]) => {

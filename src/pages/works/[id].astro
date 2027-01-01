@@ -21,7 +21,7 @@ const shots = w.pics;
 const first = Math.max(0, shots.findIndex((p) => p.meta.src === w.coverPic?.meta.src));
 const reel = shots.map((p, i) => ({ p, i })).filter((x) => x.i !== first);
 ---
-<Base title={w.title} description={w.subtitle} image={w.large}>
+<Base title={w.title} description={w.subtitle} image={w.large} tint={w}>
   <article>
     <header class="head wrap tint" style={tintStyle(w)}>
       <div class="intro">
@@ -139,7 +139,7 @@ const reel = shots.map((p, i) => ({ p, i })).filter((x) => x.i !== first);
 <style>
   .head { background: var(--field); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 72px); align-items: center; padding-block: clamp(28px, 4.500vw, 72px); }
   .intro { display: grid; gap: 20px; }
-  .head h1 { font-size: clamp(38px, 4.800vw, 72px); overflow-wrap: anywhere; }
+  .head h1 { font-size: clamp(38px, 4.800vw, 72px); word-break: keep-all; overflow-wrap: anywhere; }
   .sub { font-size: clamp(18px, 1.500vw, 22px); line-height: 1.6; max-width: 26em; }
   .head .btn.line { border-color: currentColor; }
   .coverbox { border-radius: 14px; overflow: hidden; background: var(--field2); view-transition-name: cover; }

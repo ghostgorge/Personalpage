@@ -1,0 +1,153 @@
+---
+// 首页小组件：天气、地球、每日一句。在后台“网站信息”里可以选择显示哪些。
+import site from '../data/site.json';
+const on = (n: string) => (site.widgets ?? []).includes(n);
+---
+<section class="today wrap" aria-labelledby="greet">
+  <div class="hello"><h2 id="greet">你好</h2><p id="date"></p></div>
+  <div class="tiles">
+    {on('天气') && (
+      <div class="tile weather" id="weather" data-state="wait" data-sky="clear">
+        <div class="head">
+          <button type="button" class="city" popovertarget="citybox"><b>正在定位</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg><span class="sr">，换城市</span></button>
+          <a class="src" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+        </div>
+        <div class="now"><span class="temp">--°</span><span class="big"></span><p class="word"></p><p class="feel"></p></div>
+        <ul class="hours"></ul>
+        <ul class="days"></ul>
+        <p class="bad">暂时取不到天气。<button type="button" id="retry">再试一次</button></p>
+        <div id="citybox" popover>
+          <form id="cityform"><label class="sr" for="cityq">城市名</label><input id="cityq" type="search" placeholder="输入城市名" autocomplete="off" enterkeyhint="search" /><button class="btn">找</button></form>
+          <ul id="cities"></ul>
+          <button type="button" id="auto">按网络位置自动选</button>
+        </div>
+      </div>
+    )}
+    {on('地球') && (
+      <div class="tile globe" id="globe">
+        <canvas tabindex="0" role="img" aria-label="可以转动的地球，标出你的大致位置、国际空间站和过去一天的地震"></canvas>
+        <span class="tag" data-tag="me">你大概在这里</span>
+        <span class="tag pink" data-tag="iss">空间站</span>
+        <span class="tag hot" data-tag="quake"></span>
+        <h3>此刻的地球</h3>
+        <div class="facts">
+          <p class="iss">正在找国际空间站。</p>
+          <p class="qk"></p>
+          <button type="button" class="find" hidden>转到空间站</button>
+        </div>
+        <p class="src"><a href="https://wheretheiss.at/" target="_blank" rel="noopener">Where the ISS at</a><a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a></p>
+      </div>
+    )}
+    {on('每日一句') && (
+      <div class="tile quote wait" id="quote">
+        <blockquote>纸上得来终觉浅，绝知此事要躬行。</blockquote>
+        <div><cite>陆游《冬夜读书示子聿》</cite><button type="button" id="again">换一句</button></div>
+      </div>
+    )}
+  </div>
+  <svg width="0" height="0" class="sr" aria-hidden="true">
+    <defs>
+      <path id="p-cloud" d="M14 37a9 9 0 0 1-.8-17.900A12 12 0 0 1 36 18.600 9.300 9.300 0 0 1 35.500 37Z" />
+      <symbol id="i-sun" viewBox="0 0 48 48"><circle cx="24" cy="24" r="9.500" fill="#ffc93c" /><g stroke="#ffc93c" stroke-width="3.400" stroke-linecap="round"><path d="M24 5v4M24 39v4M5 24h4M39 24h4M10.600 10.600l2.800 2.800M34.600 34.600l2.800 2.800M10.600 37.400l2.800-2.800M34.600 13.400l2.800-2.800" /></g></symbol>
+      <symbol id="i-moon" viewBox="0 0 48 48"><path d="M37 29.500A15 15 0 0 1 18.500 11 15 15 0 1 0 37 29.500Z" fill="#ffe08a" /></symbol>
+      <symbol id="i-cloud" viewBox="0 0 48 48"><use href="#p-cloud" fill="#fff" /></symbol>
+      <symbol id="i-part" viewBox="0 0 48 48"><circle cx="31" cy="16" r="9" fill="#ffc93c" /><use href="#p-cloud" fill="#fff" transform="translate(-2 3)" /></symbol>
+      <symbol id="i-partn" viewBox="0 0 48 48"><path d="M42 19a10 10 0 0 1-13-12 10.500 10.500 0 1 0 13 12Z" fill="#ffe08a" /><use href="#p-cloud" fill="#fff" transform="translate(-3 4)" /></symbol>
+      <symbol id="i-fog" viewBox="0 0 48 48"><g stroke="#fff" stroke-width="3.400" stroke-linecap="round"><path d="M9 15h26M14 23h27M7 31h28M16 39h20" /></g></symbol>
+      <symbol id="i-rain" viewBox="0 0 48 48"><use href="#p-cloud" fill="#fff" transform="translate(0 -7)" /><g stroke="#7fd0ff" stroke-width="3.200" stroke-linecap="round"><path d="m16 35-2 6M25 35l-2 6M34 35l-2 6" /></g></symbol>
+      <symbol id="i-snow" viewBox="0 0 48 48"><use href="#p-cloud" fill="#fff" transform="translate(0 -7)" /><g fill="#d8f0ff"><circle cx="15" cy="37" r="2.300" /><circle cx="24" cy="41" r="2.300" /><circle cx="33" cy="37" r="2.300" /></g></symbol>
+      <symbol id="i-storm" viewBox="0 0 48 48"><use href="#p-cloud" fill="#fff" transform="translate(0 -7)" /><path d="m25 28-7 10h6l-2 8 9-11h-6l3-7Z" fill="#ffc93c" /></symbol>
+    </defs>
+  </svg>
+</section>
+
+<style is:global>
+  .today { padding-top: clamp(40px, 6vw, 88px); }
+  .hello { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-bottom: 22px; }
+  .hello h2 { font-size: clamp(34px, 4vw, 56px); }
+  .hello p { font-size: clamp(16px, 1.400vw, 19px); color: var(--dim); }
+  .tiles { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto minmax(0, 1fr); gap: 20px; }
+  .tile { position: relative; border-radius: 32px; background: var(--glass); box-shadow: var(--edge); overflow: hidden; }
+  .tile .src { font-size: 13px; color: var(--dim); text-decoration: none; }
+  .tile .src:hover { text-decoration: underline; }
+  .tile button:not(.btn) { border: 0; background: none; color: inherit; min-height: 44px; }
+
+  .weather { padding: 14px 24px 18px; color: #fff; background: linear-gradient(170deg, #2b6fd0, #3f8fe0 55%, #5aa6dc); transition: background-color 0.4s; min-height: 408px; }
+  .weather[data-sky='gray'] { background: linear-gradient(170deg, #46586f, #5d7088 60%, #6f8197); }
+  .weather[data-sky='night'] { background: linear-gradient(170deg, #0d1436, #232a63 60%, #41407e); }
+  .weather .head { display: flex; justify-content: space-between; align-items: center; }
+  .weather .src { color: #fff; opacity: 0.85; }
+  .weather .city { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 0; font-size: 19px; }
+  .weather .city svg { width: 17px; height: 17px; }
+  .weather .now { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .weather .temp { font-size: 84px; font-weight: 250; line-height: 1; letter-spacing: -0.05em; }
+  .weather .big svg { width: 84px; height: 84px; display: block; }
+  .weather .word { font-size: 19px; font-weight: 600; margin-top: 8px; grid-column: 1 / -1; min-height: 1.5em; }
+  .weather .feel { font-size: 15px; grid-column: 1 / -1; min-height: 1.5em; }
+  .weather .hours { display: flex; justify-content: space-between; margin-top: 14px; padding-block: 12px; border-block: 1px solid rgb(255 255 255 / 0.25); min-height: 101px; }
+  .weather .hours li { display: grid; justify-items: center; gap: 4px; font-size: 15px; }
+  .weather li svg { width: 30px; height: 30px; }
+  .weather .days { display: grid; gap: 2px; padding-top: 10px; }
+  .weather .days li { display: grid; grid-template-columns: 3em 30px 2.400em minmax(0, 1fr) 2.400em; gap: 10px; align-items: center; font-size: 15px; }
+  .weather .days li > :nth-child(3), .weather .days b { text-align: right; }
+  .weather .days i { height: 5px; border-radius: 9px; background: rgb(255 255 255 / 0.22); position: relative; }
+  .weather .days i::after { content: ''; position: absolute; inset: 0 calc((1 - var(--b)) * 100%) 0 calc(var(--a) * 100%); border-radius: inherit; background: linear-gradient(90deg, #8fe3ff, #ffe27a); }
+  .weather .bad { display: none; position: absolute; inset: auto 24px 24px; }
+  .weather .bad button { text-decoration: underline; text-underline-offset: 4px; }
+  .weather[data-state='fail'] .bad { display: block; }
+  .weather[data-state='fail'] :is(.now, .hours, .days) { display: none; }
+  .weather[data-state='wait'] :is(.now, .hours, .days) { opacity: 0.55; }
+  #citybox { position: fixed; inset: 0; margin: auto; width: min(380px, calc(100vw - 32px)); height: fit-content; max-height: 80dvh; overflow: auto; padding: 20px; border: 0; border-radius: 28px; color: var(--ink); background: var(--solid); box-shadow: var(--edge); -webkit-backdrop-filter: blur(30px) saturate(1.800); backdrop-filter: blur(30px) saturate(1.800); }
+  #citybox::backdrop { background: rgb(0 0 0 / 0.28); }
+  #cityform { display: flex; gap: 10px; }
+  #cityform input { flex: 1; min-width: 0; min-height: 46px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 17px; }
+  #cities { margin: 10px 0; padding: 0; list-style: none; }
+  #citybox button:not(.btn) { width: 100%; min-height: 46px; text-align: left; border-top: 1px solid var(--line); }
+
+  .globe { grid-row: span 2; min-height: 600px; }
+  .globe canvas { position: absolute; inset: 40px 0 0; width: 100%; height: calc(100% - 116px); cursor: grab; touch-action: pan-y; }
+  .globe canvas:active { cursor: grabbing; }
+  .globe canvas:focus-visible { outline-offset: -6px; border-radius: 32px; }
+  .globe .tag { position: absolute; left: 0; top: 40px; opacity: 0; padding: 3px 11px; border-radius: 999px; font-size: 14px; white-space: nowrap; pointer-events: none; color: #fff; background: #0a63d8; transition: opacity 0.25s; }
+  .globe .tag.pink { background: #cf1d55; }
+  .globe .tag.hot { background: #b93a05; z-index: 1; }
+  .globe .facts { position: absolute; inset: auto 24px 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 20px; align-items: center; pointer-events: none; }
+  .globe h3 { position: absolute; left: 24px; top: 16px; font-size: 24px; pointer-events: none; }
+  .globe .facts p { grid-column: 1; text-wrap: pretty; font-size: 15px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .globe .qk { color: var(--dim); min-height: 1.5em; }
+  .globe .find { grid-area: 1 / 2 / span 2; pointer-events: auto; padding: 0 18px; border-radius: 999px; background: var(--panel) !important; font-size: 15px; }
+  .globe > .src { position: absolute; right: 24px; top: 20px; display: flex; gap: 14px; }
+  .globe > .src a { color: inherit; text-decoration: none; }
+  .globe.fail canvas { display: none; }
+
+  .quote { display: grid; align-content: space-between; gap: 14px; padding: 24px 24px 12px; }
+  .quote blockquote { margin: 0; font-size: clamp(21px, 1.800vw, 27px); font-weight: 600; line-height: 1.5; text-wrap: balance; transition: opacity 0.3s; }
+  .quote.wait blockquote { opacity: 0.4; }
+  .quote div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .quote cite { font-style: normal; font-size: 15px; color: var(--dim); }
+  .quote button { white-space: nowrap; font-size: 15px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+
+  #news { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  #news section { padding: 18px 24px 8px; border-radius: 28px; background: var(--glass); box-shadow: var(--edge); min-height: 320px; }
+  #news h3 { font-size: 20px; margin-bottom: 4px; }
+  #news h3 a { text-decoration: none; }
+  #news li { border-top: 1px solid var(--line); }
+  #news li a { display: grid; gap: 2px; padding-block: 12px; text-decoration: none; }
+  #news li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.5; }
+  #news li a:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  #news time { font-size: 14px; }
+
+  @media (max-width: 960px) {
+    .tiles { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .globe { grid-row: auto; min-height: 0; height: min(640px, 165vw); }
+    #news { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: min(86%, 420px); overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gut) * -1); padding: 4px var(--gut) 24px; scroll-padding-inline: var(--gut); scrollbar-width: none; }
+    #news section { scroll-snap-align: start; }
+  }
+  @media (max-width: 600px) {
+    .tile { border-radius: 28px; }
+    .weather { padding-inline: 20px; }
+    .globe h3 { left: 20px; } .globe .facts { inset-inline: 20px; grid-template-columns: minmax(0, 1fr); }
+    .globe .find { grid-area: auto; justify-self: start; margin-top: 8px; }
+    .globe canvas { height: calc(100% - 190px); }
+  }
+</style>

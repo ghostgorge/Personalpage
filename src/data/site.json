@@ -5,5 +5,11 @@
   "wechat": "心一信息",
   "github": "https://github.com/ghostgorge",
   "blog": "https://www.xinyixx.com",
-  "icp": ""
+  "icp": "",
+  "widgets": [
+    "天气",
+    "地球",
+    "每日一句",
+    "资讯"
+  ]
 }

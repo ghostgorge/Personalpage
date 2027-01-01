@@ -1,8 +1,8 @@
 ---
 import '../styles/global.css';
 import site from '../data/site.json';
-interface Props { title?: string; description?: string; image?: string; home?: boolean; }
-const { title, description = site.intro, image, home } = Astro.props;
+interface Props { title?: string; description?: string; image?: string; home?: boolean; tint?: { hue: number; chroma: number }; }
+const { title, description = site.intro, image, home, tint } = Astro.props;
 const full = title ? `${title} · ${site.name}` : `${site.name}：游戏、工具与学习网站`;
 const nav = [
   ['/works/', '作品'],
@@ -15,7 +15,7 @@ const path = Astro.url.pathname;
 const canonical = Astro.site && new URL(path, Astro.site);
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-style="glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -30,12 +30,29 @@ const canonical = Astro.site && new URL(path, Astro.site);
     <meta property="og:locale" content="zh_CN" />
     {image && Astro.site && <meta property="og:image" content={new URL(image, Astro.site)} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta name="theme-color" content="#eef1f6" />
     <script is:inline>
-      try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
+      // 在画面出现前定好主题，避免闪一下。黑洞主题只有深色。
+      (() => {
+        const root = document.documentElement;
+        const auto = matchMedia('(prefers-color-scheme: light)');
+        const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+        window.applyLook = () => {
+          const style = get('style') === 'hole' ? 'hole' : 'glass';
+          const mode = get('theme') ?? 'auto';
+          const light = style === 'glass' && (mode === 'light' || (mode === 'auto' && auto.matches));
+          root.dataset.style = style;
+          root.dataset.theme = light ? 'light' : 'dark';
+          document.querySelector('meta[name=theme-color]').content = light ? '#eef1f6' : '#08090d';
+          return { style, mode };
+        };
+        window.applyLook();
+        auto.addEventListener('change', window.applyLook);
+      })();
     </script>
     <slot name="head" />
   </head>
-  <body class={home ? 'home' : undefined}>
+  <body class={home ? 'home' : undefined} style={tint ? `--w:${tint.hue}` : undefined}>
     <a class="skip" href="#main">跳到正文</a>
     <header class="top wrap">
       <a class="brand" href="/">
@@ -44,13 +61,26 @@ const canonical = Astro.site && new URL(path, Astro.site);
       <nav aria-label="主导航">
         {nav.map(([href, label]) => <a href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}</a>)}
       </nav>
-      <button class="icon" id="theme" type="button" aria-label="切换深色或浅色外观">
-        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z" /></svg>
-        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.500" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19" /></svg>
+      <button class="icon" type="button" popovertarget="look" aria-label="外观和主题">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.500" /><path d="M12 3.500a8.500 8.500 0 0 1 0 17Z" fill="currentColor" stroke="none" /></svg>
       </button>
       <button class="icon burger" type="button" popovertarget="menu" aria-label="打开菜单">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
       </button>
+      <div id="look" popover>
+        <fieldset>
+          <legend>主题</legend>
+          <label class="face glassy"><input type="radio" name="style" value="glass" /><i aria-hidden="true"></i><span>流光</span></label>
+          <label class="face holey"><input type="radio" name="style" value="hole" /><i aria-hidden="true"></i><span>黑洞</span></label>
+        </fieldset>
+        <fieldset id="modes" class="seg">
+          <legend>明暗</legend>
+          <label><input type="radio" name="mode" value="auto" /><span>跟随系统</span></label>
+          <label><input type="radio" name="mode" value="light" /><span>浅色</span></label>
+          <label><input type="radio" name="mode" value="dark" /><span>深色</span></label>
+        </fieldset>
+        <p class="only">黑洞主题只有深色。</p>
+      </div>
       <div id="menu" popover>
         {nav.map(([href, label]) => <a href={href} data-display>{label}</a>)}
       </div>
@@ -76,13 +106,19 @@ const canonical = Astro.site && new URL(path, Astro.site);
       </p>
     </footer>
     <script>
-      const root = document.documentElement;
-      document.getElementById('theme')!.addEventListener('click', () => {
-        const light = root.dataset.theme !== 'light';
-        if (light) root.dataset.theme = 'light';
-        else delete root.dataset.theme;
-        try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch {}
-        dispatchEvent(new Event('themechange'));
+      const look = document.getElementById('look')!;
+      const applyLook = (window as unknown as { applyLook: () => { style: string; mode: string } }).applyLook;
+      const mark = () => {
+        const { style, mode } = applyLook();
+        for (const r of look.querySelectorAll<HTMLInputElement>('input')) r.checked = r.value === (r.name === 'style' ? style : mode);
+      };
+      mark();
+      look.addEventListener('change', (e) => {
+        const r = e.target as HTMLInputElement;
+        try { localStorage.setItem(r.name === 'style' ? 'style' : 'theme', r.value); } catch {}
+        const run = () => { mark(); dispatchEvent(new Event('stylechange')); };
+        if (document.startViewTransition && matchMedia('(prefers-reduced-motion: no-preference)').matches) document.startViewTransition(run);
+        else run();
       });
       const wx = document.getElementById('wechat') as HTMLButtonElement;
       wx.addEventListener('click', async () => {

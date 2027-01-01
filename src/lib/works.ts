@@ -27,6 +27,7 @@ export type Work = CollectionEntry<'works'>['data'] & {
   href: string;
   entry: CollectionEntry<'works'>;
   coverPic?: Pic;
+  tiny?: string;
   small?: string;
   large?: string;
   pics: Pic[];
@@ -104,6 +105,7 @@ async function build(entry: CollectionEntry<'works'>): Promise<Work> {
     href: `/works/${entry.id}/`,
     pics,
     coverPic: cover && { meta: cover, alt: pics[0]?.alt ?? `${d.title}封面` },
+    tiny: (await make(128)) || undefined,
     small: (await make(480)) || undefined,
     large: (await make(960)) || undefined,
     hue,

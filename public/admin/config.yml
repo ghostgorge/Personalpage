@@ -137,6 +137,7 @@ singletons:
       - { name: github, label: GitHub 主页, widget: string, type: url }
       - { name: blog, label: 博客网址, widget: string, type: url, hint: 结尾不要加斜杠。 }
       - { name: icp, label: 备案号, widget: string, required: false }
+      - { name: widgets, label: 首页小组件, widget: select, multiple: true, required: false, options: [天气, 地球, 每日一句, 资讯], hint: 去掉哪个，首页就不显示哪个。 }
   - name: about
     label: 关于页
     file: src/content/pages/about.md
