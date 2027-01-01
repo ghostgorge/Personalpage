@@ -17,7 +17,7 @@
   --display: -apple-system, 'SF Pro Display', 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', system-ui, sans-serif;
   --dw: 700; --r: 26px;
   --bg: #0b0d14; --ink: #ffffff; --dim: rgb(255 255 255 / 0.74); --line: rgb(255 255 255 / 0.15); --panel: rgb(255 255 255 / 0.12); --seal: #6cb8ff;
-  --glass: rgb(255 255 255 / 0.13); --solid: rgb(38 42 54 / 0.72);
+  --glass: rgb(255 255 255 / 0.13); --solid: rgb(38 42 54 / 0.72); --bar: rgb(44 46 62 / 0.74);
   --edge: inset 0 0 0 1px rgb(255 255 255 / 0.13), inset 0 1px 0 rgb(255 255 255 / 0.16), 0 18px 44px -16px rgb(0 0 0 / 0.45);
   --glow: linear-gradient(100deg, #ff8a5c, #ff5c93 48%, #6fb6ff);
   --wl: 0.34; --wc: 0.1;
@@ -25,7 +25,7 @@
 :root[data-style='glass'][data-theme='light'] {
   color-scheme: light;
   --bg: #eef1f6; --ink: #12141a; --dim: rgb(18 20 26 / 0.7); --line: rgb(18 24 40 / 0.13); --panel: rgb(255 255 255 / 0.62); --seal: #0a63d8;
-  --glass: rgb(255 255 255 / 0.54); --solid: rgb(250 251 253 / 0.78);
+  --glass: rgb(255 255 255 / 0.54); --solid: rgb(250 251 253 / 0.78); --bar: rgb(255 255 255 / 0.74);
   --edge: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.8), 0 18px 44px -18px rgb(40 52 92 / 0.3);
   --glow: linear-gradient(100deg, #e0451c, #d81e62 48%, #1565d8);
   --tl: 0.86; --tl2: 0.79; --tc: 0.72; --wl: 0.87; --wc: 0.085;
@@ -152,7 +152,7 @@ button { cursor: pointer; }
   radial-gradient(62vmax 52vmax at 8% 4%, oklch(var(--wl) var(--wc) var(--w, 245)), transparent 72%),
   radial-gradient(56vmax 50vmax at 96% 16%, oklch(var(--wl) var(--wc) calc(var(--w, 245) + 95)), transparent 72%),
   radial-gradient(66vmax 54vmax at 66% 108%, oklch(var(--wl) var(--wc) calc(var(--w, 245) + 155)), transparent 74%), var(--bg); }
-[data-style='glass'] .wrap.top { margin: 12px var(--gut) 0; padding-inline: 22px 10px; top: 12px; min-height: 60px; border-radius: 999px; background: var(--glass); box-shadow: var(--edge); -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8); }
+[data-style='glass'] .wrap.top { margin: 12px var(--gut) 0; padding-inline: 22px 10px; top: 12px; min-height: 60px; border-radius: 999px; background: var(--bar); box-shadow: var(--edge); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); }
 [data-style='glass'] .brand span { font-size: 23px; letter-spacing: -0.01em; }
 [data-style='glass'] .top nav a, [data-style='glass'] .icon { border-radius: 999px; }
 [data-style='glass'] .top nav a { padding-inline: 14px; }
