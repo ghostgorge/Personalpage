@@ -1,0 +1,15 @@
+{
+  // Cloudflare Workers 的部署配置。name 要和控制台里的项目名一致。
+  "name": "personalpage",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  // 保留在控制台里添加的变量，不然每次部署都会被清掉。
+  "keep_vars": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // 只有后台登录接口需要运行代码，其余都是静态文件。
+    "run_worker_first": ["/api/*"]
+  }
+}

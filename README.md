@@ -2,24 +2,25 @@
 
 个人作品发布网站：游戏、工具、学习网站、桌面和手机应用，配截图、介绍、在线地址、源码和下载。
 
-用 [Astro](https://astro.build) 生成静态页面，部署在 Cloudflare Pages；用开源的 [Sveltia CMS](https://github.com/sveltia/sveltia-cms) 做管理后台，内容直接存在这个仓库里，不需要数据库。
+用 [Astro](https://astro.build) 生成静态页面，部署在 Cloudflare Workers；用开源的 [Sveltia CMS](https://github.com/sveltia/sveltia-cms) 做管理后台，内容直接存在这个仓库里，不需要数据库。
 
 ## 第一次上线
 
-1. 打开 Cloudflare 控制台 → Workers 和 Pages → 创建 → **Pages** → 连接到 Git，选这个仓库。
+1. 打开 Cloudflare 控制台 → Workers 和 Pages → 创建，连接到 Git，选这个仓库。项目名用 `personalpage`；想用别的名字，要同时改 `wrangler.jsonc` 里的 `name`。
 2. 按下表填写，然后部署：
 
    | 设置 | 填写 |
    | --- | --- |
    | 生产分支 | `master` |
-   | 框架预设 | Astro |
    | 构建命令 | `npm run build` |
-   | 输出目录 | `dist` |
-   | 环境变量 `SITE_URL` | 正式网址，例如 `https://works.example.com` |
+   | 部署命令 | `npx wrangler deploy` |
+   | 构建变量 `SITE_URL` | 正式网址，例如 `https://works.example.com` |
 
-3. 在项目的“自定义域”里绑定域名。
+3. 在项目的“设置 → 域和路由”里绑定域名。
 
-`SITE_URL` 用来生成分享链接和站点地图。改了以后要重新部署一次。
+`SITE_URL` 用来生成站点地图和分享时的图片。它要加在**构建**的变量里，不是运行时的变量；改了以后要重新部署一次。
+
+也可以建成 Pages 项目：没有部署命令，输出目录填 `dist`，其余相同。
 
 ## 登录后台
 
@@ -34,7 +35,7 @@
 **用 GitHub 账号一键登录**
 
 1. 打开 GitHub → Settings → Developer settings → OAuth Apps，新建应用。Homepage URL 填正式网址，Authorization callback URL 填 `正式网址/api/callback`。
-2. 在 Cloudflare Pages 项目的“变量和机密”里添加 `GITHUB_CLIENT_ID` 和 `GITHUB_CLIENT_SECRET`，后者选“加密”。
+2. 在 Cloudflare 项目的“设置 → 变量和机密”里添加 `GITHUB_CLIENT_ID` 和 `GITHUB_CLIENT_SECRET`，后者类型选“密钥”。
 3. 重新部署，然后在后台点“使用 GitHub 登录”。
 
 ## 日常使用
